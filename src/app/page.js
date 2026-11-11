@@ -1,203 +1,134 @@
 
-"use client";
-
-import { useState } from "react";
+import Link from "next/link";
+import styles from "./page.module.css";
 
 export default function Home() {
-  const [feedback, setFeedback] = useState("");
-  const [resultado, setResultado] = useState(null);
-  const [carregando, setCarregando] = useState(false);
-  const [erro, setErro] = useState("");
-
-  async function analisarFeedback(event) {
-    event.preventDefault();
-
-    if (!feedback.trim()) {
-      setErro("Digite um feedback antes de analisar.");
-      return;
-    }
-
-    setCarregando(true);
-    setErro("");
-    setResultado(null);
-
-    try {
-      const resposta = await fetch("/api/analisar", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          feedback: feedback,
-        }),
-      });
-
-      const dados = await resposta.json();
-
-      if (!resposta.ok) {
-        throw new Error(
-          dados.erro || dados.mensagem || "Erro ao analisar feedback."
-        );
-      }
-
-      setResultado(dados);
-    } catch (error) {
-      setErro(error.message || "Não foi possível conectar à API.");
-    } finally {
-      setCarregando(false);
-    }
-  }
-
-  const cores = {
-    Bom: "#16a34a",
-    Ruim: "#dc2626",
-    Neutro: "#ca8a04",
-  };
-
   return (
-    <main
-      style={{
-        minHeight: "100vh",
-        background: "#f1f5f9",
-        padding: "40px 20px",
-        display: "flex",
-        justifyContent: "center",
-        alignItems: "center",
-        fontFamily: "Arial, sans-serif",
-      }}
-    >
-      <section
-        style={{
-          background: "#ffffff",
-          width: "100%",
-          maxWidth: "650px",
-          padding: "35px",
-          borderRadius: "16px",
-          boxShadow: "0 4px 20px rgba(0,0,0,0.08)",
-        }}
-      >
-        <h1
-          style={{
-            textAlign: "center",
-            color: "#1e293b",
-            fontSize: "32px",
-            marginBottom: "10px",
-          }}
-        >
-          Feedback IA
-        </h1>
+    <main className={styles.main} id="inicio">
+      <header className={styles.header}>
+        <Link href="/" className={styles.logo}>
+          <span className={styles.logoIcon}>🔥</span>
+          <span>
+            CASA <strong>BRASA</strong>
+            <small>GASTRONOMIA BRASILEIRA</small>
+          </span>
+        </Link>
 
-        <p
-          style={{
-            textAlign: "center",
-            color: "#64748b",
-            marginBottom: "30px",
-          }}
-        >
-          Analise opiniões de usuários utilizando inteligência artificial.
+        <nav className={styles.nav}>
+          <a href="#inicio">Início</a>
+          <a href="#sobre">Sobre</a>
+          <a href="#cardapio">Cardápio</a>
+          <Link href="/avaliacoes">Avaliações</Link>
+        </nav>
+
+        <Link href="/avaliacoes" className={styles.headerButton}>
+          Avalie-nos
+        </Link>
+      </header>
+
+      <section className={styles.hero}>
+        <div className={styles.heroContent}>
+          <span className={styles.eyebrow}>
+            SABOR, TRADIÇÃO E ACOLHIMENTO
+          </span>
+
+          <h1>
+            O sabor do Brasil
+            <br />
+            <span>acende aqui.</span>
+          </h1>
+
+          <p>
+            Uma experiência gastronômica especial, com sabores
+            brasileiros, ingredientes selecionados e aquele
+            carinho que transforma uma refeição em memória.
+          </p>
+
+          <div className={styles.heroActions}>
+            <a href="#cardapio" className={styles.primaryButton}>
+              Conheça nosso cardápio
+            </a>
+
+            <Link href="/avaliacoes" className={styles.secondaryButton}>
+              Deixe sua avaliação
+            </Link>
+          </div>
+        </div>
+
+        <div className={styles.heroDecoration}>
+          <div className={styles.heroCircle}>
+            <span>🍲</span>
+            <small>FEITO COM SABOR BRASILEIRO</small>
+          </div>
+        </div>
+      </section>
+
+      <section className={styles.about} id="sobre">
+        <span className={styles.sectionLabel}>NOSSA ESSÊNCIA</span>
+        <h2>Mais que uma refeição, uma experiência.</h2>
+
+        <p>
+          A Casa Brasa nasceu da paixão pela gastronomia brasileira.
+          Nosso propósito é valorizar sabores, proporcionar bons
+          momentos e receber cada pessoa com muito carinho.
+        </p>
+      </section>
+
+      <section className={styles.menuSection} id="cardapio">
+        <span className={styles.sectionLabel}>SABORES DA CASA</span>
+        <h2>Um convite para saborear.</h2>
+
+        <p className={styles.menuDescription}>
+          Conheça algumas das delícias que representam a nossa cozinha.
         </p>
 
-        <form onSubmit={analisarFeedback}>
-          <label
-            htmlFor="feedback"
-            style={{
-              display: "block",
-              color: "#334155",
-              fontWeight: "bold",
-              marginBottom: "10px",
-            }}
-          >
-            Escreva seu feedback:
-          </label>
+        <div className={styles.menuGrid}>
+          <article className={styles.menuCard}>
+            <div className={styles.foodImage}>🍖</div>
+            <h3>Costela na Brasa</h3>
+            <p>Carne macia, preparada lentamente e cheia de sabor.</p>
+          </article>
 
-          <textarea
-            id="feedback"
-            value={feedback}
-            onChange={(event) => setFeedback(event.target.value)}
-            placeholder="Exemplo: O atendimento foi excelente e a comida estava deliciosa!"
-            rows={6}
-            style={{
-              width: "100%",
-              padding: "15px",
-              border: "1px solid #cbd5e1",
-              borderRadius: "8px",
-              fontSize: "15px",
-              resize: "vertical",
-              boxSizing: "border-box",
-              outlineColor: "#2563eb",
-            }}
-          />
+          <article className={styles.menuCard}>
+            <div className={styles.foodImage}>🍛</div>
+            <h3>Sabores Brasileiros</h3>
+            <p>Uma combinação especial de ingredientes e tradição.</p>
+          </article>
 
-          <button
-            type="submit"
-            disabled={carregando}
-            style={{
-              width: "100%",
-              padding: "15px",
-              marginTop: "18px",
-              background: carregando ? "#94a3b8" : "#2563eb",
-              color: "#ffffff",
-              border: "none",
-              borderRadius: "8px",
-              fontSize: "16px",
-              fontWeight: "bold",
-              cursor: carregando ? "not-allowed" : "pointer",
-            }}
-          >
-            {carregando ? "Analisando..." : "Analisar feedback"}
-          </button>
-        </form>
+          <article className={styles.menuCard}>
+            <div className={styles.foodImage}>🍮</div>
+            <h3>Doce da Casa</h3>
+            <p>Uma sobremesa deliciosa para completar a experiência.</p>
+          </article>
+        </div>
 
-        {erro && (
-          <p
-            style={{
-              color: "#dc2626",
-              background: "#fee2e2",
-              padding: "12px",
-              borderRadius: "8px",
-              marginTop: "20px",
-            }}
-          >
-            {erro}
-          </p>
-        )}
-
-        {resultado && (
-          <div
-            style={{
-              marginTop: "25px",
-              padding: "20px",
-              background: "#f8fafc",
-              borderRadius: "10px",
-              border: "1px solid #e2e8f0",
-            }}
-          >
-            <h2 style={{ color: "#1e293b", marginBottom: "15px" }}>
-              Resultado da análise
-            </h2>
-
-            <p style={{ color: "#475569", marginBottom: "10px" }}>
-              <strong>Feedback:</strong> {resultado.feedback || feedback}
-            </p>
-
-            <p
-              style={{
-                color: cores[resultado.sentimento] || "#334155",
-                fontSize: "22px",
-                fontWeight: "bold",
-                marginBottom: "12px",
-              }}
-            >
-              Sentimento: {resultado.sentimento || "Não identificado"}
-            </p>
-
-            <p style={{ color: "#475569", lineHeight: "1.6" }}>
-              <strong>Justificativa:</strong>{" "}
-              {resultado.justificativa || "Nenhuma justificativa disponível."}
-            </p>
-          </div>
-        )}
+        <p className={styles.menuNote}>
+          * Cardápio ilustrativo para apresentação do projeto.
+        </p>
       </section>
+
+      <section className={styles.reviewSection} id="avaliacoes">
+        <span className={styles.sectionLabel}>SUA OPINIÃO IMPORTA</span>
+        <h2>Conte como foi sua experiência!</h2>
+
+        <p>
+          Sua opinião nos ajuda a melhorar e a oferecer experiências
+          cada vez melhores.
+        </p>
+
+        <Link href="/avaliacoes" className={styles.primaryButton}>
+          Fazer uma avaliação
+        </Link>
+      </section>
+
+      <footer className={styles.footer}>
+        <Link href="/" className={styles.footerLogo}>
+          CASA BRASA
+        </Link>
+
+        <p>Gastronomia brasileira com sabor e acolhimento.</p>
+        <small>© 2026 Casa Brasa. Projeto acadêmico.</small>
+      </footer>
     </main>
   );
 }

@@ -3,12 +3,13 @@ import { GoogleGenAI } from "@google/genai";
 import { db } from "@/lib/firebase-admin";
 import { enviarLog } from "@/lib/cloudwatch";
 import { enviarArquivoS3 } from "@/lib/s3";
+import { obterToken, validarSessao } from "@/lib/admin-auth";
 
 const ai = new GoogleGenAI({
   apiKey: process.env.GEMINI_API_KEY,
 });
 
-// Função para tentar novamente quando houver falha temporária
+// Tenta novamente quando ocorre uma falha temporária
 async function analisarComTentativas(feedback) {
   const maxTentativas = 3;
 
@@ -18,9 +19,9 @@ async function analisarComTentativas(feedback) {
         model: "gemini-3.6-flash",
         contents: `
           Analise o sentimento deste feedback de um cliente
-          de um estabelecimento de fast food.
+          de um restaurante brasileiro.
 
-          Classifique o sentimento em apenas uma categoria:
+          Classifique em apenas uma categoria:
           Bom, Ruim ou Neutro.
 
           Retorne somente um JSON neste formato:
@@ -58,41 +59,85 @@ async function analisarComTentativas(feedback) {
   }
 }
 
+// POST: receber, analisar e salvar avaliações
 export async function POST(request) {
   try {
-    // 1. Receber o feedback
+    // 1. Receber os dados
     const body = await request.json();
+
+    if (!body || typeof body !== "object" || Array.isArray(body)) {
+      return Response.json(
+        { erro: "Dados inválidos." },
+        { status: 400 }
+      );
+    }
+
     const { feedback } = body;
 
-    // 2. Validar o texto
+    // 2. Validar o comentário
     if (
-      !feedback ||
       typeof feedback !== "string" ||
       !feedback.trim()
     ) {
       return Response.json(
-        { erro: "O feedback é obrigatório." },
+        { erro: "O comentário é obrigatório." },
         { status: 400 }
       );
     }
 
-    if (feedback.length > 2000) {
+    if (feedback.trim().length > 2000) {
       return Response.json(
-        { erro: "O feedback deve ter no máximo 2000 caracteres." },
+        { erro: "O comentário deve ter no máximo 2000 caracteres." },
         { status: 400 }
       );
     }
 
-    // 3. Registrar recebimento no CloudWatch
+    // 3. Validar o nome
+    if (
+      body.nome !== undefined &&
+      (
+        typeof body.nome !== "string" ||
+        !body.nome.trim() ||
+        body.nome.trim().length > 80
+      )
+    ) {
+      return Response.json(
+        { erro: "Informe um nome válido de até 80 caracteres." },
+        { status: 400 }
+      );
+    }
+
+    const nome = body.nome?.trim() || "Cliente";
+
+    // 4. Validar a nota
+    if (
+      body.nota !== undefined &&
+      (
+        !Number.isInteger(body.nota) ||
+        body.nota < 1 ||
+        body.nota > 5
+      )
+    ) {
+      return Response.json(
+        { erro: "A nota deve ser um número inteiro entre 1 e 5." },
+        { status: 400 }
+      );
+    }
+
+    const nota = body.nota ?? null;
+
+    // 5. Registrar recebimento no CloudWatch
     await enviarLog(
-      "Novo feedback recebido para análise.",
+      "Nova avaliação recebida para análise.",
       "INFO"
     );
 
-    // 4. Enviar para o Gemini
-    const resultado = await analisarComTentativas(feedback.trim());
+    // 6. Enviar comentário ao Gemini
+    const resultado = await analisarComTentativas(
+      feedback.trim()
+    );
 
-    // 5. Validar a classificação
+    // 7. Validar o resultado da IA
     const sentimentosValidos = ["Bom", "Ruim", "Neutro"];
 
     if (!sentimentosValidos.includes(resultado.sentimento)) {
@@ -106,26 +151,30 @@ export async function POST(request) {
       throw new Error("A IA não retornou uma justificativa válida.");
     }
 
-    // 6. Salvar o feedback no Firestore
+    // 8. Salvar avaliação no Firestore
     const dataAnalise = new Date();
 
     const documento = await db.collection("feedbacks").add({
+      nome,
+      nota,
       texto: feedback.trim(),
       sentimento: resultado.sentimento,
       justificativa: resultado.justificativa,
       data: dataAnalise,
     });
 
-    // 7. Preparar o relatório JSON
+    // 9. Preparar relatório para o S3
     const relatorio = {
       id: documento.id,
+      nome,
+      nota,
       feedback: feedback.trim(),
       sentimento: resultado.sentimento,
       justificativa: resultado.justificativa,
       data: dataAnalise.toISOString(),
     };
 
-    // 8. Enviar relatório ao Amazon S3
+    // 10. Enviar relatório ao Amazon S3
     let armazenamentoS3 = {
       sucesso: false,
       arquivo: null,
@@ -152,7 +201,7 @@ export async function POST(request) {
 
       try {
         await enviarLog(
-          `Falha ao enviar relatório ao S3. Tipo: ${erroS3.name || "Erro desconhecido"}`,
+          "Falha ao enviar relatório ao S3.",
           "ERROR"
         );
       } catch (erroLog) {
@@ -160,18 +209,20 @@ export async function POST(request) {
       }
     }
 
-    // 9. Registrar resultado no CloudWatch
+    // 11. Registrar resultado no CloudWatch
     await enviarLog(
-      `Feedback analisado e salvo. Sentimento: ${resultado.sentimento}`,
+      `Avaliação analisada e salva. Sentimento: ${resultado.sentimento}`,
       "INFO"
     );
 
-    // 10. Retornar o resultado
+    // 12. Retornar resultado
     return Response.json({
       mensagem: armazenamentoS3.sucesso
-        ? "Feedback analisado, salvo e relatório enviado ao S3!"
-        : "Feedback analisado e salvo no Firestore, mas houve falha no envio ao S3.",
+        ? "Avaliação analisada, salva e enviada ao S3!"
+        : "Avaliação salva no Firestore, mas houve falha no envio ao S3.",
       id: documento.id,
+      nome,
+      nota,
       feedback: feedback.trim(),
       sentimento: resultado.sentimento,
       justificativa: resultado.justificativa,
@@ -179,12 +230,11 @@ export async function POST(request) {
     });
 
   } catch (error) {
-    console.error("Erro ao analisar feedback:", error);
+    console.error("Erro ao analisar avaliação:", error);
 
-    // Registrar erro no CloudWatch
     try {
       await enviarLog(
-        `Erro ao processar feedback. Tipo: ${error.name || "Erro desconhecido"}`,
+        `Erro ao processar avaliação. Tipo: ${error.name || "Erro desconhecido"}`,
         "ERROR"
       );
     } catch (erroLog) {
@@ -203,7 +253,64 @@ export async function POST(request) {
     }
 
     return Response.json(
-      { erro: "Não foi possível analisar e salvar o feedback." },
+      { erro: "Não foi possível analisar e salvar a avaliação." },
+      { status: 500 }
+    );
+  }
+}
+
+// GET: consultar avaliações para o painel administrativo
+export async function GET(request) {
+  // Verificar se o administrador possui uma sessão válida
+  if (!validarSessao(obterToken(request))) {
+    return Response.json(
+      { erro: "Não autorizado." },
+      {
+        status: 401,
+        headers: {
+          "Cache-Control": "no-store",
+        },
+      }
+    );
+  }
+
+  try {
+    const snapshot = await db
+      .collection("feedbacks")
+      .orderBy("data", "desc")
+      .limit(100)
+      .get();
+
+    const avaliacoes = snapshot.docs.map((doc) => {
+      const dados = doc.data();
+
+      return {
+        id: doc.id,
+        nome: dados.nome || "Cliente",
+        nota: dados.nota ?? 0,
+        feedback: dados.texto || dados.feedback || "",
+        sentimento: dados.sentimento || "Neutro",
+        justificativa: dados.justificativa || "",
+        data: dados.data?.toDate
+          ? dados.data.toDate().toISOString()
+          : dados.data || null,
+      };
+    });
+
+    return Response.json(
+      { avaliacoes },
+      {
+        headers: {
+          "Cache-Control": "no-store",
+        },
+      }
+    );
+
+  } catch (error) {
+    console.error("Erro ao consultar avaliações:", error);
+
+    return Response.json(
+      { erro: "Não foi possível carregar as avaliações." },
       { status: 500 }
     );
   }

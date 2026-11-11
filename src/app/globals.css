@@ -1,34 +1,20 @@
+
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
+  --background: #f8f5ef;
+  --foreground: #29231f;
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
-}
+  --primary: #713f2b;
+  --primary-dark: #4b2c20;
+  --secondary: #c8784d;
+  --accent: #a5a17a;
 
-html {
-  height: 100%;
-}
+  --text-primary: #29231f;
+  --text-secondary: #746b63;
 
-html,
-body {
-  max-width: 100vw;
-  overflow-x: hidden;
-}
+  --surface: #ffffff;
+  --border: #e8dfd4;
 
-body {
-  min-height: 100%;
-  display: flex;
-  flex-direction: column;
-  color: var(--foreground);
-  background: var(--background);
-  font-family: Arial, Helvetica, sans-serif;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
+  --font-body: Arial, Helvetica, sans-serif;
 }
 
 * {
@@ -37,13 +23,44 @@ body {
   margin: 0;
 }
 
+html {
+  scroll-behavior: smooth;
+  min-height: 100%;
+}
+
+body {
+  min-height: 100vh;
+  max-width: 100vw;
+  overflow-x: hidden;
+
+  background: var(--background);
+  color: var(--foreground);
+
+  font-family: var(--font-geist-sans), var(--font-body);
+  -webkit-font-smoothing: antialiased;
+}
+
 a {
   color: inherit;
   text-decoration: none;
 }
 
-@media (prefers-color-scheme: dark) {
-  html {
-    color-scheme: dark;
-  }
+button,
+input,
+textarea {
+  font: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+img {
+  max-width: 100%;
+  display: block;
+}
+
+::selection {
+  background: var(--secondary);
+  color: #ffffff;
 }
