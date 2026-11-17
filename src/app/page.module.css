@@ -1,4 +1,3 @@
-
 .main {
   width: 100%;
   color: var(--foreground);
@@ -229,14 +228,16 @@
 }
 
 .foodImage {
-  min-height: 150px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: #eee5d9;
-  border-radius: 8px;
-  font-size: 75px;
-  margin-bottom: 22px;
+  width: 100%;
+  height: 200px;
+  overflow: hidden;
+}
+
+.foodImage img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
 }
 
 .menuCard h3 {

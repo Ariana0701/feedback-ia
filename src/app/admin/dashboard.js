@@ -107,16 +107,6 @@ export default function AdminDashboard() {
     return valor.toLocaleString("pt-BR");
   }
 
-  // Limitar nota entre zero e cinco estrelas
-  function formatarEstrelas(nota) {
-    const valor = Math.min(5, Math.max(0, Number(nota) || 0));
-
-    return {
-      preenchidas: "★".repeat(valor),
-      vazias: "☆".repeat(5 - valor),
-    };
-  }
-
   return (
     <main className={styles.main}>
       <header className={styles.header}>
@@ -247,7 +237,6 @@ export default function AdminDashboard() {
                 <thead>
                   <tr>
                     <th>Cliente</th>
-                    <th>Avaliação</th>
                     <th>Comentário</th>
                     <th>Análise da IA</th>
                     <th>Data</th>
@@ -255,54 +244,42 @@ export default function AdminDashboard() {
                 </thead>
 
                 <tbody>
-                  {filtradas.map((item) => {
-                    const estrelas = formatarEstrelas(item.nota);
+                  {filtradas.map((item) => (
+                    <tr key={item.id}>
+                      <td className={styles.customer}>
+                        {item.nome || "Cliente"}
+                      </td>
 
-                    return (
-                      <tr key={item.id}>
-                        <td className={styles.customer}>
-                          {item.nome || "Cliente"}
-                        </td>
+                      <td className={styles.comment}>
+                        {item.feedback || "Sem comentário"}
+                      </td>
 
-                        <td>
-                          <span className={styles.stars}>
-                            {estrelas.preenchidas}
-                            {estrelas.vazias}
+                      <td>
+                        <div className={styles.analysisCell}>
+                          <span
+                            className={`${styles.badge} ${
+                              item.sentimento === "Bom"
+                                ? styles.badgeGood
+                                : item.sentimento === "Ruim"
+                                ? styles.badgeBad
+                                : styles.badgeNeutral
+                            }`}
+                          >
+                            {item.sentimento || "Neutro"}
                           </span>
-                        </td>
 
-                        <td className={styles.comment}>
-                          {item.feedback || "Sem comentário"}
-                        </td>
+                          <small className={styles.justification}>
+                            {item.justificativa ||
+                              "Justificativa não disponível."}
+                          </small>
+                        </div>
+                      </td>
 
-                        {/* Classificação e justificativa separadas */}
-                        <td>
-                          <div className={styles.analysisCell}>
-                            <span
-                              className={`${styles.badge} ${
-                                item.sentimento === "Bom"
-                                  ? styles.badgeGood
-                                  : item.sentimento === "Ruim"
-                                  ? styles.badgeBad
-                                  : styles.badgeNeutral
-                              }`}
-                            >
-                              {item.sentimento || "Neutro"}
-                            </span>
-
-                            <small className={styles.justification}>
-                              {item.justificativa ||
-                                "Justificativa não disponível."}
-                            </small>
-                          </div>
-                        </td>
-
-                        <td className={styles.date}>
-                          {formatarData(item.data)}
-                        </td>
-                      </tr>
-                    );
-                  })}
+                      <td className={styles.date}>
+                        {formatarData(item.data)}
+                      </td>
+                    </tr>
+                  ))}
                 </tbody>
               </table>
             </div>

@@ -7,7 +7,6 @@ import styles from "./avaliacoes.module.css";
 
 export default function Avaliacoes() {
   const [nome, setNome] = useState("");
-  const [nota, setNota] = useState(0);
   const [feedback, setFeedback] = useState("");
   const [carregando, setCarregando] = useState(false);
   const [resultado, setResultado] = useState(null);
@@ -18,12 +17,6 @@ export default function Avaliacoes() {
 
     setErro("");
     setResultado(null);
-
-    if (nota < 1 || nota > 5) {
-      setErro("Selecione uma nota de 1 a 5 estrelas.");
-      return;
-    }
-
     setCarregando(true);
 
     try {
@@ -34,7 +27,6 @@ export default function Avaliacoes() {
         },
         body: JSON.stringify({
           nome,
-          nota,
           feedback,
         }),
       });
@@ -49,7 +41,6 @@ export default function Avaliacoes() {
 
       setResultado(dados);
       setNome("");
-      setNota(0);
       setFeedback("");
 
     } catch (error) {
@@ -58,6 +49,13 @@ export default function Avaliacoes() {
       setCarregando(false);
     }
   }
+
+  const classeResultado =
+    resultado?.sentimento === "Bom"
+      ? styles.successGood
+      : resultado?.sentimento === "Ruim"
+      ? styles.successBad
+      : styles.successNeutral;
 
   return (
     <main className={styles.main}>
@@ -101,35 +99,6 @@ export default function Avaliacoes() {
             </div>
 
             <div className={styles.field}>
-              <label>Como você avalia nossa experiência?</label>
-
-              <div className={styles.stars}>
-                {[1, 2, 3, 4, 5].map((estrela) => (
-                  <button
-                    key={estrela}
-                    type="button"
-                    className={
-                      estrela <= nota
-                        ? styles.starActive
-                        : styles.star
-                    }
-                    onClick={() => setNota(estrela)}
-                    aria-label={`${estrela} estrelas`}
-                    aria-pressed={nota === estrela}
-                  >
-                    ★
-                  </button>
-                ))}
-              </div>
-
-              <span className={styles.ratingText}>
-                {nota === 0
-                  ? "Selecione sua nota"
-                  : `${nota} de 5 estrelas`}
-              </span>
-            </div>
-
-            <div className={styles.field}>
               <label htmlFor="feedback">
                 Conte como foi sua experiência
               </label>
@@ -156,8 +125,11 @@ export default function Avaliacoes() {
             )}
 
             {resultado && (
-              <div className={styles.success} role="status">
-                <h3>Obrigado pela sua avaliação! ❤️</h3>
+              <div
+                className={`${styles.success} ${classeResultado}`}
+                role="status"
+              >
+                <h3>Obrigado pela sua avaliação!</h3>
 
                 <p>
                   Sua avaliação foi recebida e analisada com sucesso.

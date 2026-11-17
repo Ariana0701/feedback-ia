@@ -1,21 +1,40 @@
 
 import { GoogleGenAI } from "@google/genai";
-import { db } from "@/lib/firebase-admin";
+import { obterFirestore } from "@/lib/firebase-admin";
 import { enviarLog } from "@/lib/cloudwatch";
 import { enviarArquivoS3 } from "@/lib/s3";
-import { obterToken, validarSessao } from "@/lib/admin-auth";
+import {
+  obterToken,
+  validarSessao,
+} from "@/lib/admin-auth";
 
-const ai = new GoogleGenAI({
-  apiKey: process.env.GEMINI_API_KEY,
-});
+// Inicialização do Gemini somente quando necessário
+let ai;
+
+function obterIA() {
+  if (ai) {
+    return ai;
+  }
+
+  const apiKey = process.env.GEMINI_API_KEY;
+
+  if (!apiKey) {
+    throw new Error("A chave da API do Gemini não foi configurada.");
+  }
+
+  ai = new GoogleGenAI({ apiKey });
+
+  return ai;
+}
 
 // Tenta novamente quando ocorre uma falha temporária
 async function analisarComTentativas(feedback) {
   const maxTentativas = 3;
+  const modeloIA = obterIA();
 
   for (let tentativa = 1; tentativa <= maxTentativas; tentativa++) {
     try {
-      const response = await ai.models.generateContent({
+      const response = await modeloIA.models.generateContent({
         model: "gemini-3.6-flash",
         contents: `
           Analise o sentimento deste feedback de um cliente
@@ -54,7 +73,7 @@ async function analisarComTentativas(feedback) {
         `Tentativa ${tentativa} falhou. Nova tentativa em ${espera / 1000}s.`
       );
 
-      await new Promise(resolve => setTimeout(resolve, espera));
+      await new Promise((resolve) => setTimeout(resolve, espera));
     }
   }
 }
@@ -109,38 +128,24 @@ export async function POST(request) {
 
     const nome = body.nome?.trim() || "Cliente";
 
-    // 4. Validar a nota
-    if (
-      body.nota !== undefined &&
-      (
-        !Number.isInteger(body.nota) ||
-        body.nota < 1 ||
-        body.nota > 5
-      )
-    ) {
-      return Response.json(
-        { erro: "A nota deve ser um número inteiro entre 1 e 5." },
-        { status: 400 }
-      );
-    }
-
-    const nota = body.nota ?? null;
-
-    // 5. Registrar recebimento no CloudWatch
+    // 4. Registrar recebimento no CloudWatch
     await enviarLog(
       "Nova avaliação recebida para análise.",
       "INFO"
     );
 
-    // 6. Enviar comentário ao Gemini
+    // 5. Enviar comentário ao Gemini
     const resultado = await analisarComTentativas(
       feedback.trim()
     );
 
-    // 7. Validar o resultado da IA
+    // 6. Validar o resultado da IA
     const sentimentosValidos = ["Bom", "Ruim", "Neutro"];
 
-    if (!sentimentosValidos.includes(resultado.sentimento)) {
+    if (
+      !resultado ||
+      !sentimentosValidos.includes(resultado.sentimento)
+    ) {
       throw new Error("A IA retornou uma classificação inválida.");
     }
 
@@ -151,30 +156,31 @@ export async function POST(request) {
       throw new Error("A IA não retornou uma justificativa válida.");
     }
 
-    // 8. Salvar avaliação no Firestore
+    // 7. Inicializar Firestore somente durante a requisição
+    const db = obterFirestore();
+
+    // Salvar avaliação no Firestore
     const dataAnalise = new Date();
 
     const documento = await db.collection("feedbacks").add({
       nome,
-      nota,
       texto: feedback.trim(),
       sentimento: resultado.sentimento,
       justificativa: resultado.justificativa,
       data: dataAnalise,
     });
 
-    // 9. Preparar relatório para o S3
+    // 8. Preparar relatório para o S3
     const relatorio = {
       id: documento.id,
       nome,
-      nota,
       feedback: feedback.trim(),
       sentimento: resultado.sentimento,
       justificativa: resultado.justificativa,
       data: dataAnalise.toISOString(),
     };
 
-    // 10. Enviar relatório ao Amazon S3
+    // 9. Enviar relatório ao Amazon S3
     let armazenamentoS3 = {
       sucesso: false,
       arquivo: null,
@@ -205,24 +211,26 @@ export async function POST(request) {
           "ERROR"
         );
       } catch (erroLog) {
-        console.error("Falha ao registrar erro no CloudWatch:", erroLog);
+        console.error(
+          "Falha ao registrar erro no CloudWatch:",
+          erroLog
+        );
       }
     }
 
-    // 11. Registrar resultado no CloudWatch
+    // 10. Registrar resultado no CloudWatch
     await enviarLog(
       `Avaliação analisada e salva. Sentimento: ${resultado.sentimento}`,
       "INFO"
     );
 
-    // 12. Retornar resultado
+    // 11. Retornar resultado
     return Response.json({
       mensagem: armazenamentoS3.sucesso
         ? "Avaliação analisada, salva e enviada ao S3!"
         : "Avaliação salva no Firestore, mas houve falha no envio ao S3.",
       id: documento.id,
       nome,
-      nota,
       feedback: feedback.trim(),
       sentimento: resultado.sentimento,
       justificativa: resultado.justificativa,
@@ -238,7 +246,10 @@ export async function POST(request) {
         "ERROR"
       );
     } catch (erroLog) {
-      console.error("Falha ao registrar erro no CloudWatch:", erroLog);
+      console.error(
+        "Falha ao registrar erro no CloudWatch:",
+        erroLog
+      );
     }
 
     const status = error.status || error.error?.code;
@@ -246,7 +257,7 @@ export async function POST(request) {
     if ([429, 500, 503, 504].includes(status)) {
       return Response.json(
         {
-          erro: "O serviço de IA está temporariamente indisponível. Tente novamente mais tarde."
+          erro: "O serviço de IA está temporariamente indisponível. Tente novamente mais tarde.",
         },
         { status: 503 }
       );
@@ -261,20 +272,27 @@ export async function POST(request) {
 
 // GET: consultar avaliações para o painel administrativo
 export async function GET(request) {
-  // Verificar se o administrador possui uma sessão válida
-  if (!validarSessao(obterToken(request))) {
-    return Response.json(
-      { erro: "Não autorizado." },
-      {
-        status: 401,
-        headers: {
-          "Cache-Control": "no-store",
-        },
-      }
-    );
-  }
-
   try {
+    // 1. Obter o token da sessão administrativa
+    const token = obterToken(request);
+
+    // 2. Verificar se a sessão é válida
+    if (!token || !validarSessao(token)) {
+      return Response.json(
+        { erro: "Acesso não autorizado. Faça login." },
+        {
+          status: 401,
+          headers: {
+            "Cache-Control": "no-store",
+          },
+        }
+      );
+    }
+
+    // 3. Inicializar Firestore somente após validar a sessão
+    const db = obterFirestore();
+
+    // Consultar avaliações no Firestore
     const snapshot = await db
       .collection("feedbacks")
       .orderBy("data", "desc")
@@ -287,7 +305,6 @@ export async function GET(request) {
       return {
         id: doc.id,
         nome: dados.nome || "Cliente",
-        nota: dados.nota ?? 0,
         feedback: dados.texto || dados.feedback || "",
         sentimento: dados.sentimento || "Neutro",
         justificativa: dados.justificativa || "",
@@ -297,6 +314,7 @@ export async function GET(request) {
       };
     });
 
+    // 4. Retornar avaliações
     return Response.json(
       { avaliacoes },
       {

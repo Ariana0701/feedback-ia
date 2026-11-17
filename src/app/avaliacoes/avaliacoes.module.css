@@ -107,39 +107,9 @@
   line-height: 1.6;
 }
 
-.stars {
-  display: flex;
-  gap: 10px;
-}
-
-.star,
-.starActive {
-  border: none;
-  background: transparent;
-  font-size: 42px;
-  transition: transform 0.2s;
-}
-
-.star {
-  color: #d8cec1;
-}
-
-.starActive {
-  color: #c8784d;
-}
-
-.star:hover,
-.starActive:hover {
-  transform: scale(1.15);
-}
-
-.ratingText,
 .counter {
   color: var(--text-secondary);
   font-size: 12px;
-}
-
-.counter {
   text-align: right;
 }
 
@@ -173,14 +143,32 @@
   font-size: 14px;
 }
 
+/* Caixa de resultado da inteligência artificial */
+
 .success {
   padding: 20px;
   margin-bottom: 20px;
-  background: #edf5e9;
-  border: 1px solid #c8ddbd;
+  border: 1px solid;
   border-radius: 8px;
-  color: #345b2c;
   line-height: 1.7;
+}
+
+.successGood {
+  background: #edf5e9;
+  border-color: #c8ddbd;
+  color: #345b2c;
+}
+
+.successBad {
+  background: #fce8e6;
+  border-color: #e8b8b3;
+  color: #a12b22;
+}
+
+.successNeutral {
+  background: #fff4d9;
+  border-color: #ead59c;
+  color: #88651e;
 }
 
 .success h3 {
@@ -229,10 +217,5 @@
 
   .container {
     padding: 35px 15px;
-  }
-
-  .star,
-  .starActive {
-    font-size: 36px;
   }
 }

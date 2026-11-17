@@ -1,3 +1,4 @@
+
 .main {
   min-height: 100vh;
   background: var(--background);
@@ -208,12 +209,6 @@
 .customer {
   color: var(--primary-dark) !important;
   font-weight: 700;
-  white-space: nowrap;
-}
-
-.stars {
-  color: #c8784d;
-  font-size: 17px;
   white-space: nowrap;
 }
 
