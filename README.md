@@ -1,36 +1,202 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+﻿# Casa Brasa — Sistema de Análise de Feedbacks com IA
 
-## Getting Started
+Projeto acadêmico de Computação em Nuvem: aplicação web para receber avaliações de clientes, analisar automaticamente o sentimento do texto com inteligência artificial e disponibilizar os resultados em um painel administrativo.
 
-First, run the development server:
+## 1. Objetivo
+
+A Casa Brasa é um restaurante fictício utilizado como cenário para demonstrar a integração de serviços em nuvem. O sistema classifica os feedbacks em três categorias:
+
+- **Bom:** avaliação positiva.
+- **Ruim:** avaliação negativa.
+- **Neutro:** avaliação sem sentimento claramente positivo ou negativo.
+
+Além da classificação, a IA fornece uma justificativa para o resultado. Os registros são armazenados e podem ser consultados pelo administrador.
+
+## 2. Arquitetura e serviços utilizados
+
+| Componente | Tecnologia | Responsabilidade |
+|---|---|---|
+| Interface | Next.js e React | Páginas e formulários |
+| Backend | Next.js Route Handlers | Receber e processar requisições |
+| Hospedagem principal | Vercel | Executar e disponibilizar a aplicação |
+| Execução do backend na Vercel | Serverless Functions | Executar as rotas sob demanda |
+| Inteligência artificial | Google Gemini API | Classificar os feedbacks |
+| Banco de dados | Firebase Firestore | Armazenar os feedbacks |
+| Armazenamento de arquivos | Amazon S3 | Guardar relatórios JSON |
+| Monitoramento | Amazon CloudWatch | Registrar eventos e erros |
+| Containerização | Docker | Empacotar a aplicação |
+| Registro de imagens | Docker Hub | Armazenar a imagem Docker |
+| Versionamento | Git e GitHub | Controlar o código-fonte |
+
+### Modelo de execução: API e Serverless
+
+O projeto possui uma API implementada por meio dos Route Handlers do Next.js. A API define os endpoints que recebem requisições HTTP e executam as operações do sistema.
+
+Na hospedagem pela Vercel, essas rotas são executadas como funções serverless: a infraestrutura é gerenciada pela plataforma e as funções são executadas conforme as requisições recebidas.
+
+O Docker oferece uma segunda forma de execução. Nesse cenário, a aplicação é executada dentro de um contêiner, utilizando o servidor Node.js do Next.js.
+
+Portanto, **API e Serverless não são conceitos concorrentes**: API é a interface de comunicação; Serverless é o modelo de execução utilizado na hospedagem principal.
+
+## 3. Diagrama de arquitetura
+
+```mermaid
+flowchart TD
+    A["Cliente"] --> B["Frontend Next.js / React"]
+    B --> C["Plataforma Vercel"]
+    C --> D["API Route Handler /api/analisar"]
+    D --> E["Google Gemini API"]
+    E --> D
+    D --> F[("Firebase Firestore - NoSQL")]
+    D --> G[("Amazon S3 - Relatórios JSON")]
+    D --> H["Amazon CloudWatch - Logs"]
+
+    I["Administrador"] --> J["Painel administrativo"]
+    J --> C
+    C --> K["Rotas administrativas"]
+    K --> L["Autenticação e sessão"]
+    L --> F
+
+    M["Código no GitHub"] --> N["Build Docker"]
+    N --> O["Docker Hub"]
+    O -.-> P["Execução alternativa em contêiner"]
+    P -.-> B
+```
+
+O fluxo principal começa no cliente, que envia um feedback pela interface. A API recebe o texto, solicita a classificação ao Gemini e armazena o resultado no Firestore. O relatório também é enviado ao Amazon S3, enquanto eventos da aplicação são registrados no CloudWatch.
+
+O administrador acessa uma área protegida para consultar os feedbacks armazenados.
+
+## 4. Banco de dados e modelo de dados
+
+O projeto utiliza exclusivamente o **Firebase Firestore, um banco de dados NoSQL orientado a documentos**.
+
+A escolha foi feita porque os registros de feedback são independentes e não exigem relacionamentos complexos entre várias tabelas. O Firestore permite armazenar documentos com estrutura flexível e integração com o Firebase Admin SDK.
+
+### Coleção: `feedbacks`
+
+Cada feedback é armazenado como um documento com os seguintes campos:
+
+| Campo | Tipo | Descrição |
+|---|---|---|
+| `nome` | String | Nome informado pelo cliente |
+| `texto` | String | Conteúdo do feedback |
+| `sentimento` | String | Bom, Ruim ou Neutro |
+| `justificativa` | String | Explicação da classificação |
+| `data` | Timestamp | Data do registro |
+
+**Decisão arquitetural:** o projeto não utiliza banco relacional, DynamoDB ou outro banco de dados. O Firestore é a única solução de banco de dados da aplicação. O Amazon S3 é utilizado para armazenamento de arquivos, não como banco de dados.
+
+## 5. Endpoints da aplicação
+
+| Método | Endpoint | Finalidade |
+|---|---|---|
+| POST | `/api/analisar` | Receber e analisar um feedback |
+| GET | `/api/analisar` | Consultar feedbacks, mediante autenticação |
+| POST | `/api/admin/login` | Realizar login administrativo |
+| POST | `/api/admin/logout` | Encerrar a sessão administrativa |
+
+## 6. Segurança
+
+O projeto utiliza as seguintes medidas:
+
+- Credenciais e chaves de serviços são fornecidas por variáveis de ambiente.
+- O arquivo `.env.local` não deve ser versionado.
+- O arquivo `.env.example` apresenta os nomes das variáveis necessárias, sem valores secretos.
+- A área administrativa exige autenticação.
+- A sessão utiliza assinatura HMAC, validade limitada e cookie com atributos de segurança.
+- As consultas administrativas são protegidas por validação da sessão.
+- A aplicação limita o tamanho dos campos de entrada.
+- O Firebase Admin SDK e as credenciais AWS são utilizados no backend, sem exposição intencional no frontend.
+
+Em uma implantação pública, também devem ser consideradas medidas adicionais, como limitação de requisições, proteção contra abuso, HTTPS e regras de acesso na infraestrutura.
+
+## 7. Escalabilidade e disponibilidade
+
+Na hospedagem principal, a Vercel gerencia a execução das funções serverless e a infraestrutura de distribuição da aplicação.
+
+O modelo permite que a execução do backend acompanhe a demanda dentro dos limites e das cotas do plano contratado. O Firestore e os serviços AWS são gerenciados pelos respectivos provedores.
+
+A região configurada para os serviços AWS é `us-east-2` (Ohio). A escolha deve ser avaliada considerando latência, disponibilidade e custo.
+
+O comportamento sob carga e a quantidade de requisições por segundo ainda devem ser validados por testes de desempenho antes de estabelecer uma capacidade máxima.
+
+## 8. Docker e DevOps
+
+O projeto possui um Dockerfile com construção em múltiplas etapas e execução da aplicação Next.js em um contêiner Node.js.
+
+A imagem é publicada no Docker Hub:
+
+- Repositório: `arianacampos/casa-brasa`
+- Tags utilizadas: `latest` e `1.0`
+
+O GitHub é utilizado para versionamento do código. A imagem Docker permite reproduzir a aplicação em outro ambiente compatível, desde que as variáveis de ambiente e os serviços externos estejam configurados.
+
+## 9. Configuração e execução local
+
+### Pré-requisitos
+
+- Node.js
+- npm
+- Git
+
+### Instalação
+
+```bash
+npm install
+```
+
+Crie o arquivo `.env.local` com as variáveis necessárias, utilizando `.env.example` como referência.
+
+Nunca compartilhe ou publique os valores reais dessas credenciais.
+
+### Executar em desenvolvimento
 
 ```bash
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Acesse `http://localhost:3000`.
 
-You can start editing the page by modifying `app/page.js`. The page auto-updates as you edit the file.
+### Verificar o projeto
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+```bash
+npm run lint
+npm run build
+```
 
-## Learn More
+### Executar com Docker
 
-To learn more about Next.js, take a look at the following resources:
+A aplicação utiliza variáveis de ambiente para acessar os serviços externos. Elas devem ser fornecidas ao contêiner de maneira segura.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+```bash
+docker build -t casa-brasa .
+docker run -p 3000:3000 --env-file .env.local casa-brasa
+```
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+Acesse `http://localhost:3000`.
 
-## Deploy on Vercel
+## 10. Diferencial do projeto
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+O diferencial da Casa Brasa é transformar comentários escritos livremente pelos clientes em informações organizadas para apoiar a gestão do restaurante.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Em vez de apenas armazenar avaliações, o sistema utiliza inteligência artificial para identificar sentimentos, apresentar justificativas e facilitar a visualização dos resultados em um painel administrativo.
+
+Essa funcionalidade pode ajudar o estabelecimento a identificar problemas recorrentes, acompanhar a satisfação dos clientes e priorizar melhorias no atendimento e nos serviços.
+
+## 11. Serviços externos e custos
+
+O funcionamento depende de serviços de terceiros: Google Gemini, Firebase, Vercel e AWS.
+
+Os custos devem ser avaliados conforme o consumo, as cotas gratuitas e os limites dos planos de cada provedor. A estimativa financeira detalhada e o acompanhamento do orçamento devem ser documentados separadamente, considerando chamadas à IA, armazenamento, execução e monitoramento.
+
+## 12. Estrutura principal do projeto
+
+- `src/app/`: páginas e rotas da aplicação.
+- `src/app/api/`: endpoints da API.
+- `src/lib/`: integrações com Firebase, AWS e autenticação.
+- `public/`: arquivos públicos da interface.
+- `Dockerfile`: configuração da imagem Docker.
+- `.dockerignore`: arquivos excluídos do contexto Docker.
+- `.env.example`: referência das variáveis de ambiente.
+- `README.md`: documentação do projeto.
