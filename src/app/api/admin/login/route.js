@@ -1,4 +1,5 @@
 
+import { verificarLimite } from "@/lib/rate-limit";
 import { timingSafeEqual } from "node:crypto";
 import {
   criarSessao,
@@ -7,6 +8,29 @@ import {
 
 export async function POST(request) {
   try {
+    // Limite de 5 tentativas por IP a cada 15 minutos
+    const limite = verificarLimite(
+      request,
+      "login",
+      5,
+      15 * 60 * 1000
+    );
+
+    if (!limite.permitido) {
+      return Response.json(
+        {
+          erro: "Muitas tentativas de login. Aguarde antes de tentar novamente.",
+        },
+        {
+          status: 429,
+          headers: {
+            "Retry-After": String(limite.retryAfter),
+            "Cache-Control": "no-store",
+          },
+        }
+      );
+    }
+
     const senhaConfigurada = process.env.ADMIN_PASSWORD;
 
     if (!senhaConfigurada) {
@@ -41,7 +65,12 @@ export async function POST(request) {
     if (!senhaValida) {
       return Response.json(
         { erro: "Senha incorreta." },
-        { status: 401 }
+        {
+          status: 401,
+          headers: {
+            "Cache-Control": "no-store",
+          },
+        }
       );
     }
 
