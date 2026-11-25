@@ -42,26 +42,41 @@ Portanto, **API e Serverless não são conceitos concorrentes**: API é a interf
 
 ```mermaid
 flowchart TD
-    A["Cliente"] --> B["Frontend Next.js / React"]
-    B --> C["Plataforma Vercel"]
-    C --> D["API Route Handler /api/analisar"]
-    D --> E["Google Gemini API"]
-    E --> D
-    D --> F[("Firebase Firestore - NoSQL")]
-    D --> G[("Amazon S3 - Relatórios JSON")]
-    D --> H["Amazon CloudWatch - Logs"]
+    CLIENTE["Cliente"] --> FRONT["Frontend Next.js / React"]
+    FRONT --> VERCEL["Vercel"]
+    VERCEL --> API["API Serverless / Route Handlers"]
 
-    I["Administrador"] --> J["Painel administrativo"]
-    J --> C
-    C --> K["Rotas administrativas"]
-    K --> L["Autenticação e sessão"]
-    L --> F
+    API --> RL["Rate Limiting - Controle de requisições"]
+    RL --> VALID["Validação dos dados"]
+    VALID --> GEMINI["Google Gemini API"]
+    GEMINI --> API
 
-    M["Código no GitHub"] --> N["Build Docker"]
-    N --> O["Docker Hub"]
-    O -.-> P["Execução alternativa em contêiner"]
-    P -.-> B
+    API --> DB[("Firebase Firestore - NoSQL")]
+    API --> S3[("Amazon S3 - Relatórios JSON")]
+    API --> CW["Amazon CloudWatch - Logs"]
+
+    API --> RESPONSE["Resultado da análise"]
+    RESPONSE --> FRONT
+
+    ADMIN["Administrador"] --> LOGIN["Página de Login"]
+    LOGIN --> AUTH["API de autenticação"]
+    AUTH --> SESSION["Sessão segura / Cookie HttpOnly"]
+    SESSION --> DASH["Dashboard Administrativo"]
+
+    DASH --> ADMINAPI["API administrativa protegida"]
+    ADMINAPI --> DB
+    ADMINAPI --> CW
+
+    GITHUB["GitHub - Código fonte"] --> ACTIONS["GitHub Actions - CI/CD"]
+    ACTIONS --> BUILD["Build da imagem Docker"]
+    BUILD --> HUB["Docker Hub"]
+    HUB -.-> CONTAINER["Execução alternativa via Docker"]
+
+    class CLIENTE,ADMIN,GITHUB fill:#e8f0fe,stroke:#4775b8
+    class GEMINI,DB,S3,CW,HUB fill:#e8f5e9,stroke:#4c956c
+    class RL,VALID,AUTH,SESSION,ADMINAPI fill:#fff3cd,stroke:#b08a32
 ```
+O mecanismo de rate limiting limita a quantidade de requisições por IP, contribuindo para a proteção contra abusos e para o controle do consumo dos serviços externos. A autenticação administrativa utiliza sessão protegida por cookie HttpOnly.
 
 O fluxo principal começa no cliente, que envia um feedback pela interface. A API recebe o texto, solicita a classificação ao Gemini e armazena o resultado no Firestore. O relatório também é enviado ao Amazon S3, enquanto eventos da aplicação são registrados no CloudWatch.
 
