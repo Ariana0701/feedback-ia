@@ -224,9 +224,50 @@ Essa funcionalidade pode ajudar o estabelecimento a identificar problemas recorr
 
 ## 11. Serviços externos e custos
 
-O funcionamento depende de serviços de terceiros: Google Gemini, Firebase, Vercel e AWS.
+O projeto foi desenvolvido priorizando o uso de serviços com cotas gratuitas, buscando reduzir os custos de infraestrutura durante o desenvolvimento e a apresentação acadêmica.
 
-Os custos devem ser avaliados conforme o consumo, as cotas gratuitas e os limites dos planos de cada provedor. A estimativa financeira detalhada e o acompanhamento do orçamento devem ser documentados separadamente, considerando chamadas à IA, armazenamento, execução e monitoramento.
+### Estimativa de custos
+
+| Serviço | Plano ou modalidade | Custo estimado |
+|---|---|---|
+| Vercel | Hobby | US$ 0 |
+| Google Gemini API | Free Tier, quando disponível | US$ 0 dentro das cotas |
+| Firebase Firestore | Cota gratuita | US$ 0 dentro das cotas |
+| Amazon S3 | Free Tier, conforme elegibilidade | US$ 0 dentro das cotas |
+| Amazon CloudWatch | Cota gratuita | US$ 0 dentro das cotas |
+| GitHub | Plano utilizado | US$ 0 dentro dos limites |
+| Docker Hub | Plano gratuito | US$ 0 dentro dos limites |
+
+Os valores representam uma estimativa para um projeto acadêmico de baixo volume, não uma garantia de custo zero.
+
+### Cotas gratuitas e controle de consumo
+
+- **Gemini API:** o modelo utilizado é o Gemini 3.6 Flash. O uso depende da disponibilidade do Free Tier, limites de requisições e cotas do modelo. No plano gratuito, os dados enviados podem ser utilizados pelo Google para melhoria de seus produtos, conforme os termos aplicáveis.
+- **Firestore:** oferece cota gratuita de 1 GiB de armazenamento, 50 mil leituras diárias, 20 mil gravações diárias e 20 mil exclusões diárias, além de cota de transferência de dados.
+- **Amazon S3:** possui ofertas gratuitas para clientes elegíveis, incluindo armazenamento, requisições e transferência, sujeitas ao período e às condições da oferta.
+- **Amazon CloudWatch:** possui cota gratuita de ingestão, armazenamento e consulta de logs. O projeto utiliza retenção de logs de uma semana para evitar acúmulo desnecessário.
+- **Vercel:** a aplicação utiliza o plano Hobby para hospedagem, adequado a projetos pessoais e acadêmicos dentro dos limites e termos do plano.
+- **GitHub e Docker Hub:** utilizados para versionamento, automação de build e armazenamento da imagem Docker, respeitando os limites dos planos gratuitos utilizados.
+
+### Controle financeiro na AWS
+
+Foi configurado um orçamento mensal de US$ 1,00 na AWS, com alertas de acompanhamento em 50%, 80% e 100% do orçamento, correspondentes a US$ 0,50, US$ 0,80 e US$ 1,00, respectivamente.
+
+O orçamento tem como objetivo acompanhar o consumo e alertar sobre possíveis custos. Os alertas não representam, por si só, um bloqueio automático dos serviços.
+
+### Estratégias de redução de custos
+
+O projeto utiliza:
+
+- Rate limiting para limitar requisições e reduzir abusos.
+- Validação de dados antes do processamento pela IA.
+- Tentativas controladas de repetição para falhas temporárias.
+- Armazenamento de relatórios em formato JSON.
+- Retenção limitada de logs.
+- Serviços gerenciados e planos gratuitos, quando elegíveis.
+
+As cotas, preços e condições de uso podem mudar. Portanto, os custos devem ser acompanhados nos painéis de faturamento dos provedores.
+
 
 ## 12. Estrutura principal do projeto
 
