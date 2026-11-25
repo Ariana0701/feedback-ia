@@ -128,13 +128,36 @@ Em uma implantação pública, também devem ser consideradas medidas adicionais
 
 ## 7. Escalabilidade e disponibilidade
 
-Na hospedagem principal, a Vercel gerencia a execução das funções serverless e a infraestrutura de distribuição da aplicação.
+A arquitetura utiliza serviços gerenciados e execução serverless, reduzindo a necessidade de administrar servidores físicos ou máquinas virtuais.
 
-O modelo permite que a execução do backend acompanhe a demanda dentro dos limites e das cotas do plano contratado. O Firestore e os serviços AWS são gerenciados pelos respectivos provedores.
+### Escalabilidade
 
-A região configurada para os serviços AWS é `us-east-2` (Ohio). A escolha deve ser avaliada considerando latência, disponibilidade e custo.
+- **Vercel:** disponibiliza a aplicação e executa funções serverless sob demanda, permitindo escalar a execução conforme a demanda, respeitando os limites do plano e da infraestrutura.
+- **Firebase Firestore:** banco de dados NoSQL gerenciado, com capacidade de escalabilidade e infraestrutura mantida pelo Google.
+- **Amazon S3:** armazenamento de relatórios JSON, projetado para alta durabilidade e escalabilidade.
+- **Google Gemini API:** realiza a classificação dos feedbacks, sujeita às cotas, limites de requisições e disponibilidade do serviço contratado.
 
-O comportamento sob carga e a quantidade de requisições por segundo ainda devem ser validados por testes de desempenho antes de estabelecer uma capacidade máxima.
+### Disponibilidade
+
+A disponibilidade da aplicação depende da infraestrutura da Vercel e dos serviços externos integrados, como Gemini, Firebase e AWS.
+
+A utilização de serviços gerenciados reduz a necessidade de manutenção de infraestrutura própria, mas não elimina possíveis indisponibilidades de provedores ou falhas de comunicação entre serviços.
+
+### Limitações e pontos de atenção
+
+- O processamento dos feedbacks depende da disponibilidade e das cotas da API Gemini.
+- O mecanismo de rate limiting utiliza memória local da instância, não sendo compartilhado entre diferentes instâncias serverless. Portanto, não representa um controle global de requisições em ambientes distribuídos.
+- O sistema possui tentativas de repetição para determinadas falhas temporárias na comunicação com a IA, utilizando espera progressiva entre as tentativas.
+- O comportamento sob carga, a latência e a quantidade de requisições simultâneas ainda precisam ser avaliados por testes de desempenho.
+- O monitoramento via CloudWatch registra eventos e erros da aplicação, mas não substitui testes de disponibilidade ou monitoramento completo da infraestrutura.
+
+### Região e infraestrutura
+
+Os serviços AWS utilizados pelo projeto estão configurados na região `us-east-2` (Ohio).
+
+A escolha da região considera aspectos de latência, disponibilidade e custos. A aplicação também depende da infraestrutura e das regiões utilizadas pelos demais provedores.
+
+A capacidade máxima do sistema não foi estabelecida, pois ainda não foram realizados testes específicos de carga.
 
 ## 8. Docker e DevOps
 
