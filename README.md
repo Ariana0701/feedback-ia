@@ -271,11 +271,38 @@ As cotas, preços e condições de uso podem mudar. Portanto, os custos devem se
 
 ## 12. Estrutura principal do projeto
 
+```text
+feedback-ia/
+├── .github/
+│   └── workflows/
+│       └── docker-publish.yml
+├── evidencias/
+├── public/
+├── src/
+│   ├── app/
+│   │   ├── api/
+│   │   ├── admin/
+│   │   └── ...
+│   └── lib/
+├── .dockerignore
+├── .env.example
+├── .gitignore
+├── Dockerfile
+├── package.json
+├── package-lock.json
+├── next.config.mjs
+└── README.md
+```
+
 - `src/app/`: páginas e rotas da aplicação.
-- `src/app/api/`: endpoints da API.
-- `src/lib/`: integrações com Firebase, AWS e autenticação.
-- `public/`: arquivos públicos da interface.
-- `Dockerfile`: configuração da imagem Docker.
-- `.dockerignore`: arquivos excluídos do contexto Docker.
-- `.env.example`: referência das variáveis de ambiente.
-- `README.md`: documentação do projeto.
+- `src/app/api/`: endpoints responsáveis pelo processamento dos feedbacks e operações administrativas.
+- `src/app/admin/`: interface do painel administrativo.
+- `src/lib/`: módulos de integração com Firebase, AWS, autenticação e controle de requisições.
+- `public/`: arquivos estáticos utilizados pela interface.
+- `evidencias/`: registros e evidências dos testes e funcionamento do projeto.
+- `.github/workflows/docker-publish.yml`: workflow de CI/CD responsável pela construção e publicação da imagem Docker.
+- `Dockerfile`: configuração para construção da imagem da aplicação.
+- `.dockerignore`: arquivos e diretórios excluídos do contexto de construção Docker.
+- `.env.example`: exemplo das variáveis de ambiente necessárias para configuração.
+- `package.json` e `package-lock.json`: configuração do projeto e gerenciamento de dependências.
+- `README.md`: documentação técnica e instruções de utilização.
